@@ -57,7 +57,7 @@ Read [`browser-app/src/types.ts`](../browser-app/src/types.ts), [`enrich.ts`](..
 Read [`storage.ts`](../browser-app/src/storage.ts) and extension [`service-worker.js`](../chrome-extension/background/service-worker.js).
 
 - Browser storage currently records a filename, not source/provider metadata. Add enough provenance to restore the provider and link labels after reload.
-- Existing browser lists use `imdb-watchlist-picker-v1`, without schema migration or per-item validation. Define a compatible loader/migration before requiring new fields; keep existing imported IMDb lists usable.
+- The original browser storage lacked provider identity and per-item validation. Current storage validates explicit provider identity; see the codebase guide for its contract.
 - The extension source parser returns `{kind, id, url}` for IMDb only. Add provider identity and dispatch at the source-loading boundary rather than branching throughout the IMDb scraper.
 - Revisit extension cache identity/version and the metadata-richness gate. Sparse but valid Letterboxd titles should not cause a refetch on every pick. Filter state and provider identity must be accounted for when deciding whether cached data can be reused.
 
@@ -68,7 +68,7 @@ Update the browser's picker controls, status/errors, source hint, result link la
 ## Implementation sequence and completion evidence
 
 1. **Confirm input contract:** retain representative exports or sanitized page fixtures. Establish exact headers/preamble rules or URL forms/pagination. Record supported list types and unavailable/private/deleted-list behavior.
-2. **Define identity and restore behavior:** choose the smallest provider-aware data change and compatible persistence handling. An existing IMDb saved list and a new Letterboxd list must both reload correctly.
+2. **Define identity and restore behavior:** choose the smallest provider-aware data change and validate persisted records. Both IMDb and Letterboxd saved lists must reload correctly.
 3. **Add provider normalization:** produce the existing picker fields with safe empty metadata and a valid source link. Keep the original IMDb parser behavior covered.
 4. **Wire the selected client:** reuse picking/filtering, add provider-aware labels and errors, and route or skip enrichment explicitly. For a URL importer, prove complete multi-page acquisition and clear partial-import handling.
 5. **Validate and document:** run the existing build/lint or extension syntax checks and exercise the user workflow. Update the codebase guide and client README to describe implemented behavior.
@@ -105,9 +105,11 @@ provider-toggle UX (#4), and the extension remain outside #3.
 The neutral Watchlist Random Picker UI offers IMDb/Letterboxd radios and themes the
 whole page via a root attribute. Import requires the selected provider to match the
 detected CSV. Selection and saved data share `watchlist-picker-options`, with `imdb`
-and `letterboxd` objects containing `selected` and `watchlist` fields. Old provider
-slots, active-list fallback, and the separate selection key migrate automatically;
-startup explicitly commits migration, and their keys are removed after a successful write. Plain storage reads do not mutate keys. In memory the selection is one provider value; the serializer retains the two-flag disk format. Invalid saved metadata is rebuilt into safe typed fields; old runtime text becomes numeric minutes. Switching restores list, source
+and `letterboxd` objects containing `selected` and `watchlist` fields. Startup reads
+this record without writing. In memory the selection is one provider value; the
+serializer writes two selection flags. Saved lists and titles require explicit
+providers, and runtime uses numeric minutes. Invalid saved metadata is rebuilt
+into safe typed fields. Switching restores list, source
 label and movie filter without combining data.
 Only IMDb picks request IMDb enrichment. Static instructions/FAQ change with provider.
 The historical baseline assumptions above are retained for context; current contracts

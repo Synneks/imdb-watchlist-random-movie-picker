@@ -15,7 +15,7 @@ For transferring IMDb lists to Letterboxd, CSV export, or writing destination li
 ## Working conventions
 
 - Treat `browser-app/` and `chrome-extension/` as independent applications. They share concepts but no runtime code, build, or storage.
-- Preserve existing IMDb imports and saved lists when extending source formats or title identity. Review persistence compatibility when changing either data model.
+- Preserve complete imported lists and provider isolation when extending source formats or title identity. The app is unreleased and used only by its developer; support the current saved format without legacy migrations.
 - Keep static instructions and metadata in `browser-app/index.html` consistent with the React picker. The page outside `#picker` is authored separately.
 - Use `browser-app/package.json` for available scripts and `.github/workflows/deploy-pages.yml` for the deployment contract. The extension loads unpacked without a build step.
 - Update the linked reference documents when changing the flows or contracts they describe. Proposed behavior belongs in the relevant feature notes until implemented.

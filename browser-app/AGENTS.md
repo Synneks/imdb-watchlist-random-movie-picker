@@ -15,4 +15,4 @@ This is a static app with no account login, backend, or direct list-URL acquisit
 
 Before generating or changing code, read [the coding principles](../docs/coding-principles.md) and [the codebase guide](../docs/codebase-guide.md). Follow the root AGENTS.md pointers for issue scope, Letterboxd identity, and deferred transfer work.
 
-Use the guide's source index to choose affected modules. Keep the user workflow, persistence compatibility, separately authored `index.html`, and reference documentation aligned with the implementation. Validate the affected contracts and report remaining manual or live-provider gaps.
+Use the guide's source index to choose affected modules. Keep the user workflow, persistence contracts, separately authored `index.html`, and reference documentation aligned with the implementation. Validate the affected contracts and report remaining manual or live-provider gaps.

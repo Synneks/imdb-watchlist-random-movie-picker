@@ -19,22 +19,14 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
 }
 
-/** Recover runtime minutes from earlier records that stored formatted runtime text. */
-function runtimeMinutes(value: Record<string, unknown>): number | null {
-  const numeric = finiteNumber(value.runtimeMinutes);
-  if (numeric !== null) return numeric > 0 ? numeric : null;
-  if (typeof value.runtime !== "string") return null;
-  const match = value.runtime.match(/^(?:(\d+)h\s*)?(\d+)m$/);
-  return match ? Number(match[1] ?? 0) * 60 + Number(match[2]) : null;
-}
-
 /** Validate identity and rebuild every field, so unknown JSON cannot masquerade as Title. */
 function decodeTitle(value: unknown, provider: Provider): Title | null {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.title !== "string") return null;
-  if (value.provider !== undefined && value.provider !== provider) return null;
+  if (value.provider !== provider) return null;
   const identity = typeof value.url === "string"
     ? (provider === "imdb" ? normalizeImdbUrl(value.url) : normalizeLetterboxdUrl(value.url)) : null;
   if (!identity) return null;
+  const runtime = finiteNumber(value.runtimeMinutes);
   return {
     provider,
     ...identity,
@@ -45,7 +37,7 @@ function decodeTitle(value: unknown, provider: Provider): Title | null {
     rating: finiteNumber(value.rating),
     voteCount: finiteNumber(value.voteCount),
     type: text(value.type),
-    runtimeMinutes: runtimeMinutes(value),
+    runtimeMinutes: runtime !== null && runtime > 0 ? runtime : null,
     director: text(value.director),
     stars: strings(value.stars),
     plot: text(value.plot),
@@ -55,10 +47,10 @@ function decodeTitle(value: unknown, provider: Provider): Title | null {
   };
 }
 
-/** Legacy records without a provider are IMDb lists; mixed-provider lists are rejected. */
+/** Require an explicit provider and reject mixed-provider lists. */
 export function decodeWatchlist(value: unknown, expectedProvider?: Provider): StoredWatchlist | null {
   if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const provider = value.provider ?? "imdb";
+  const provider = value.provider;
   if (provider !== "imdb" && provider !== "letterboxd") return null;
   if (expectedProvider && provider !== expectedProvider) return null;
   const items: Title[] = [];

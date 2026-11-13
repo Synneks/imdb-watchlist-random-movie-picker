@@ -1,15 +1,28 @@
 import type { PickerOptions } from "./types.ts";
 import { decodeOptions, emptyOptions } from "./validation.ts";
-import { LEGACY_KEYS, OPTIONS_KEY, migrateLegacy, parseJson, serializeOptions } from "./storageMigration.ts";
+
+const OPTIONS_KEY = "watchlist-picker-options";
+
+function parseJson(raw: string): unknown {
+  try { return JSON.parse(raw); }
+  catch { return null; }
+}
+
+function serializeOptions(options: PickerOptions): string {
+  return JSON.stringify({
+    imdb: { selected: options.selectedProvider === "imdb", watchlist: options.lists.imdb },
+    letterboxd: { selected: options.selectedProvider === "letterboxd", watchlist: options.lists.letterboxd },
+  });
+}
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
-export type LoadedOptions = { options: PickerOptions; warning: string | null; needsMigration: boolean };
+export type LoadedOptions = { options: PickerOptions; warning: string | null };
 export type OptionsStorage = ReturnType<typeof createOptionsStorage>;
-type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type KeyValueStorage = Pick<Storage, "getItem" | "setItem">;
 
 /** Storage access is injected because browser permissions can reject even the property getter. */
 export function createOptionsStorage(access: () => KeyValueStorage) {
-  /** A read never writes or removes keys. The caller decides when to commit migration. */
+  /** Loading saved options never writes to storage. */
   function load(): LoadedOptions {
     try {
       const storage = access();
@@ -19,37 +32,24 @@ export function createOptionsStorage(access: () => KeyValueStorage) {
         return {
           options: decoded?.options ?? emptyOptions(),
           warning: !decoded || decoded.damaged ? "Some saved data could not be restored. Import the affected list again." : null,
-          needsMigration: false,
         };
       }
-      const legacy = LEGACY_KEYS.map(key => storage.getItem(key));
-      return { options: migrateLegacy(legacy), warning: null, needsMigration: legacy.some(value => value !== null) };
+      return { options: emptyOptions(), warning: null };
     } catch {
-      return { options: emptyOptions(), warning: "Browser storage is unavailable. Changes cannot be saved.", needsMigration: false };
+      return { options: emptyOptions(), warning: "Browser storage is unavailable. Changes cannot be saved." };
     }
   }
 
-  /** A failed write preserves existing data; obsolete-key cleanup is best effort after commit. */
+  /** Save the complete options snapshot and report storage failures. */
   function save(options: PickerOptions): SaveResult {
     try {
       const storage = access();
       storage.setItem(OPTIONS_KEY, serializeOptions(options));
-      for (const key of LEGACY_KEYS) {
-        try { storage.removeItem(key); } catch { /* The unified record already wins on subsequent reads. */ }
-      }
       return { ok: true };
     } catch {
       return { ok: false, error: "Could not save changes. Browser storage may be blocked or full." };
     }
   }
 
-  /** Commit legacy conversion once at startup, before React starts rendering. */
-  function initialize(): LoadedOptions {
-    const loaded = load();
-    if (!loaded.needsMigration) return loaded;
-    const result = save(loaded.options);
-    return { ...loaded, needsMigration: !result.ok, warning: result.ok ? loaded.warning : result.error };
-  }
-
-  return { load, save, initialize };
+  return { load, save };
 }

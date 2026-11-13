@@ -6,13 +6,11 @@ import { parseWatchlistCsv } from "../src/csv.ts";
 import type { Provider, StoredWatchlist } from "../src/types.ts";
 
 const KEY = "watchlist-picker-options";
-const LEGACY = "imdb-watchlist-picker-v1";
 const values = new Map<string, string>();
 let failWrites = false;
 const repository = createOptionsStorage(() => ({
   getItem: key => values.get(key) ?? null,
   setItem(key, value) { if (failWrites) throw new Error("quota"); values.set(key, value); },
-  removeItem(key) { values.delete(key); },
 }));
 beforeEach(() => { values.clear(); failWrites = false; });
 
@@ -32,51 +30,58 @@ test("one unversioned key stores two provider slots with exactly one selected fl
   assert.deepEqual(repository.load().options, options);
 });
 
-test("read-only legacy recovery and explicit startup migration preserve both slots and preference", () => {
-  const imdb = list("imdb");
-  const letterboxd = list("letterboxd");
-  values.set(LEGACY, JSON.stringify({ ...imdb, fileName: "Stale duplicate" }));
-  values.set(`${LEGACY}:imdb`, JSON.stringify(imdb));
-  values.set(`${LEGACY}:letterboxd`, JSON.stringify(letterboxd));
-  values.set("watchlist-picker-provider-v1", "letterboxd");
+test("loading options reads only the current key without writing", () => {
+  const options = { selectedProvider: "letterboxd" as const, lists: { imdb: list("imdb"), letterboxd: list("letterboxd") } };
+  values.set(KEY, JSON.stringify({
+    imdb: { selected: false, watchlist: options.lists.imdb },
+    letterboxd: { selected: true, watchlist: options.lists.letterboxd },
+  }));
   const before = new Map(values);
-  const loaded = repository.load();
-  assert.equal(loaded.needsMigration, true);
+  const reads: string[] = [];
+  const readOnly = createOptionsStorage(() => ({
+    getItem(key) { reads.push(key); return values.get(key) ?? null; },
+    setItem() { assert.fail("Loading must not write"); },
+  }));
+  assert.deepEqual(readOnly.load(), { options, warning: null });
+  assert.deepEqual(reads, [KEY]);
   assert.deepEqual(values, before);
-  assert.deepEqual(loaded.options.lists, { imdb, letterboxd });
-  assert.equal(loaded.options.selectedProvider, "letterboxd");
-  assert.equal(repository.initialize().needsMigration, false);
-  assert.deepEqual([...values.keys()], [KEY]);
 });
 
-test("active-only legacy data recovers despite a corrupt sibling; old runtime text migrates", () => {
-  const old = list("imdb");
-  const { runtimeMinutes: _, ...title } = old.items[0];
-  values.set(LEGACY, JSON.stringify({ ...old, items: [{ ...title, runtime: "2h 22m" }] }));
-  values.set(`${LEGACY}:letterboxd`, "{");
-  const restored = repository.initialize().options;
-  assert.equal(restored.lists.imdb?.items[0].runtimeMinutes, 142);
-  assert.equal(restored.lists.imdb?.importedAt, 123);
-  assert.equal(restored.lists.letterboxd, null);
-});
-
-test("failed migration retains originals and a failed write reports an explicit error", () => {
-  values.set(LEGACY, JSON.stringify(list("imdb")));
+test("failed saves report an error and preserve the saved snapshot", () => {
+  const options = { selectedProvider: "imdb" as const, lists: { imdb: list("imdb"), letterboxd: null } };
+  repository.save(options);
+  const before = new Map(values);
   failWrites = true;
-  const before = new Map(values);
-  const result = repository.initialize();
-  assert.equal(result.options.lists.imdb?.items.length, 1);
-  assert.match(result.warning!, /Could not save/);
-  assert.deepEqual(values, before);
   assert.equal(repository.save(emptyOptions()).ok, false);
   assert.deepEqual(values, before);
+  assert.deepEqual(repository.load().options, options);
 });
 
-test("cleared unified slots are authoritative over stale legacy data", () => {
+test("clearing one provider preserves the other provider and selection", () => {
   repository.save({ selectedProvider: "letterboxd", lists: { imdb: null, letterboxd: list("letterboxd") } });
-  values.set(LEGACY, JSON.stringify(list("imdb")));
   assert.equal(repository.load().options.lists.imdb, null);
   assert.equal(repository.load().options.lists.letterboxd?.sourceName, "Original list");
+  assert.equal(repository.load().options.selectedProvider, "letterboxd");
+});
+
+test("saved lists and titles require explicit providers", () => {
+  const imdb = list("imdb");
+  const { provider: _listProvider, ...missingListProvider } = imdb;
+  const { provider: _titleProvider, ...missingTitleProvider } = imdb.items[0];
+  for (const watchlist of [missingListProvider, { ...imdb, items: [missingTitleProvider] }]) {
+    values.set(KEY, JSON.stringify({ imdb: { selected: true, watchlist }, letterboxd: { selected: false, watchlist: null } }));
+    const { options, warning } = repository.load();
+    assert.equal(options.lists.imdb, null);
+    assert.match(warning!, /could not be restored/);
+  }
+});
+
+test("saved runtime uses positive numeric minutes", () => {
+  const imdb = list("imdb");
+  for (const [runtimeMinutes, expected] of [[142, 142], [0, null], [-1, null], ["142", null], [null, null]] as const) {
+    values.set(KEY, JSON.stringify({ imdb: { selected: true, watchlist: { ...imdb, items: [{ ...imdb.items[0], runtimeMinutes }] } } }));
+    assert.equal(repository.load().options.lists.imdb?.items[0].runtimeMinutes, expected);
+  }
 });
 
 test("untrusted metadata is normalized and provider corruption stays isolated", () => {
@@ -101,14 +106,4 @@ test("missing, corrupt and inaccessible storage produce distinct feedback", () =
   const blocked = createOptionsStorage(() => { throw new Error("denied"); });
   assert.match(blocked.load().warning!, /unavailable/);
   assert.equal(blocked.save(emptyOptions()).ok, false);
-});
-
-test("successful save survives cleanup failure after the unified record is committed", () => {
-  const cleanupFails = createOptionsStorage(() => ({
-    getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem() { throw new Error("denied"); },
-  }));
-  assert.deepEqual(cleanupFails.save(emptyOptions()), { ok: true });
-  assert.deepEqual(cleanupFails.load().options, emptyOptions());
 });

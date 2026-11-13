@@ -65,13 +65,11 @@ provider before importing; a CSV from the other provider shows an error and keep
 the current list.
 
 Selection and both providers' lists share one `watchlist-picker-options` local-storage
-record, with `imdb` and `letterboxd` entries. Older storage keys migrate automatically
-and are removed after a successful save. Each provider retains one
+record, with `imdb` and `letterboxd` entries. Each provider retains one
 list, its source label/filename, and its movie filter, including an empty-list
 filter preference. Switching clears the displayed pick/error and restores the
 selected provider's ready or empty state; it never merges lists. Clear affects only
-the selected provider. Existing IMDb local storage is read compatibly and preserved
-when the first Letterboxd list is imported. Repository/package/Pages paths stay as
+the selected provider. Repository/package/Pages paths stay as
 before. The extension has neutral display branding and continues to support IMDb.
 
 Validation for #4: build and lint, Node importer/storage/preference tests, and a
@@ -92,6 +90,6 @@ The extension follows the same spacing conventions in its independent stylesheet
 
 ## Maintaining the app
 
-Read [AGENTS.md](AGENTS.md), the [coding principles](../docs/coding-principles.md), and the [codebase guide](../docs/codebase-guide.md) before changing code. The guide indexes the view, pure state transitions, file parsing, validated storage/migration, and metadata transport.
+Read [AGENTS.md](AGENTS.md), the [coding principles](../docs/coding-principles.md), and the [codebase guide](../docs/codebase-guide.md) before changing code. The guide indexes the view, pure state transitions, file parsing, validated storage, and metadata transport.
 
-Storage migration is committed explicitly at startup. A failed save leaves the current session usable and shows an unsaved warning. The single `watchlist-picker-options` key and its two provider slots remain compatible; old runtime strings decode into numeric `runtimeMinutes`. Import timestamps now remain stable, with later preference/metadata changes recorded in `updatedAt`.
+Startup reads the single `watchlist-picker-options` record without writing to storage. Saves persist both provider slots and the selection. A failed save leaves the current session usable and shows an unsaved warning. Saved lists and titles require explicit providers, and runtime uses numeric `runtimeMinutes`. Import timestamps remain stable, with later preference/metadata changes recorded in `updatedAt`.

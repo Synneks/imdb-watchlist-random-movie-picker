@@ -23,7 +23,7 @@ Paths below are relative to the repository root. Function names are navigation a
 
 | File | Responsibility and useful symbols |
 | --- | --- |
-| [`browser-app/src/main.tsx`](../browser-app/src/main.tsx) | Explicit storage initialization/migration and initial theme before React mounts. |
+| [`browser-app/src/main.tsx`](../browser-app/src/main.tsx) | Load saved options and apply the initial theme before React mounts. |
 | [`browser-app/src/Picker.tsx`](../browser-app/src/Picker.tsx) | Accessible controls and state-driven layout; uses `usePicker`. |
 | [`browser-app/src/usePicker.ts`](../browser-app/src/usePicker.ts) | Browser orchestration: files, stale-read guards, persistence feedback, theme, enrichment lifetime. |
 | [`browser-app/src/pickerState.ts`](../browser-app/src/pickerState.ts) | Pure reducer actions and derived status/current-list selectors. |
@@ -31,9 +31,8 @@ Paths below are relative to the repository root. Function names are navigation a
 | [`browser-app/src/csv.ts`](../browser-app/src/csv.ts), [`csvTable.ts`](../browser-app/src/csvTable.ts) | Provider format detection and shared CSV tokenizer; the dispatcher tokenizes once. Provider normalizers live in [`imdbCsv.ts`](../browser-app/src/imdbCsv.ts) and [`letterboxdCsv.ts`](../browser-app/src/letterboxdCsv.ts). Direct parser entry points remain available. |
 | [`browser-app/src/types.ts`](../browser-app/src/types.ts), [`titles.ts`](../browser-app/src/titles.ts) | Domain types, movie filter, random selection, metadata merge. |
 | [`browser-app/src/identity.ts`](../browser-app/src/identity.ts) | Canonical native film URLs and namespaced identities. |
-| [`browser-app/src/validation.ts`](../browser-app/src/validation.ts) | Runtime validation of unknown saved values and old formatted runtime conversion. |
-| [`browser-app/src/storage.ts`](../browser-app/src/storage.ts) | `createOptionsStorage`: injected storage access, read-only `load`, explicit `initialize`, result-returning `save`. |
-| [`browser-app/src/storageMigration.ts`](../browser-app/src/storageMigration.ts) | Pure legacy recovery, JSON parsing and compatible single-key serialization. |
+| [`browser-app/src/validation.ts`](../browser-app/src/validation.ts) | Runtime validation of unknown saved values, explicit providers, and numeric runtime. |
+| [`browser-app/src/storage.ts`](../browser-app/src/storage.ts) | `createOptionsStorage`: injected storage access, read-only `load`, single-key serialization, result-returning `save`. |
 | [`browser-app/src/enrich.ts`](../browser-app/src/enrich.ts), [`jsonp.ts`](../browser-app/src/jsonp.ts) | Validated IMDb metadata, in-flight deduplication/cache, and browser script/timer/global cleanup. |
 | [`browser-app/src/provider.ts`](../browser-app/src/provider.ts) | Provider labels and root theme application; no persistence. |
 | [`browser-app/index.html`](../browser-app/index.html) | Static page shell, export instructions, FAQ, privacy copy, SEO/social tags, JSON-LD, fonts, React entry script. |
@@ -65,7 +64,7 @@ Paths below are relative to the repository root. Function names are navigation a
 
 ## Browser import-to-pick flow
 
-1. `main.tsx` creates the storage adapter and explicitly initializes migration before rendering. The loaded snapshot and storage interface are passed to the picker; React initialization performs no storage writes.
+1. `main.tsx` creates the storage adapter and loads saved options before rendering. The loaded snapshot and storage interface are passed to the picker; React initialization performs no storage writes.
 2. `Picker` renders controls and delegates intentions to `usePicker`. A pure reducer holds provider options, a picked ID, feedback and a source revision. List presence, selected details, eligible pool and status text are derived.
 3. File imports use `File.text()`. A request counter ignores reads superseded by another import, provider switch, clear, or unmount. `parseWatchlistCsv` tokenizes once and dispatches IMDb, Letterboxd watchlist or v7/table custom-list normalization. Wrong-provider and malformed imports retain the previous list.
 4. Import normalization canonicalizes native film URLs/IDs, deduplicates first valid rows, and keeps missing metadata safe. Letterboxd personal ratings are ignored. Runtime remains numeric until display. Custom-list preambles supply an optional source label.
@@ -113,19 +112,16 @@ The browser’s `Title` additionally requires `provider` and may carry `imdbId`;
 | Extension `chrome.storage.local` | `cachedWatchlist: {source, items, fetchedAt, moviesOnly, complete, sourceCount}`, `cachedAt`, `cacheVersion`; also `importState` and `importWindowId` | `source` is the parsed `{kind, id, url}`. Cache version is 3; TTL is one hour. |
 | IMDb page `sessionStorage` | `imdb-scrape-params: {baseUrl, kind, moviesOnly}` | Injection handoff only; separate from extension storage. |
 
-Browser `importedAt` is now set only at import; filter/enrichment writes set `updatedAt`. Older records keep their existing timestamp because an earlier original import time cannot be reconstructed. Extension `importState` merges fields such as `status`, `message`, `error`, `count`, and `updatedAt`; statuses are `idle`, `running`, `done`, and `error`.
+Browser `importedAt` is set only at import; filter/enrichment writes set `updatedAt`. Extension `importState` merges fields such as `status`, `message`, `error`, `count`, and `updatedAt`; statuses are `idle`, `running`, `done`, and `error`.
 
-Browser storage migrates `imdb-watchlist-picker-v1`, its `:imdb`/`:letterboxd` copies,
-and `watchlist-picker-provider-v1` during explicit startup initialization. Plain reads recover legacy data without writing. Provider copies take precedence
-over the duplicated active record; that record fills a missing provider's list.
-Missing legacy list provider means IMDb. A valid old provider preference is kept;
-a missing preference uses the old active provider, or IMDb if no list exists.
-An invalid preference defaults to IMDb. All old
-keys are removed only after successfully writing the unified record. A failed
-migration can still restore the old data without deleting it. Once a unified
-record exists it is authoritative, so stale legacy data cannot restore a cleared
-list. Old runtime text such as `2h 22m` becomes `runtimeMinutes: 142` during decoding. In-memory options hold one `selectedProvider`; serialization retains the requested two provider flags. `browser-app/tests/storage.test.ts` covers migration, failure safety, and
-provider isolation alongside the existing importer/preference tests.
+Browser storage reads and writes only `watchlist-picker-options`. Startup loads the
+record without writing; no separate initialization step is needed. Missing storage
+uses empty options with IMDb selected. Invalid JSON or damaged provider slots show
+a restoration warning; valid slots remain usable. Saved lists and titles require
+explicit provider identity, and runtime uses numeric `runtimeMinutes`. In-memory
+options hold one `selectedProvider`; serialization writes the two provider flags.
+`browser-app/tests/storage.test.ts` covers the current format, read-only loading,
+validation, failure safety, and provider isolation alongside the importer/preference tests.
 
 Extension cache usability requires matching canonical source URL, movie filter, freshness, current cache version and confirmed completeness. Empty and metadata-sparse complete lists are valid. Source/filter settings are rechecked before saving a fetch result. Failed refresh retains the previous compatible cache; partial results are never saved. Version 2 caches require reimport; existing sync settings remain valid. See [IMDb custom-list verification](imdb-custom-lists.md) for tests and remaining live checks.
 
@@ -138,7 +134,7 @@ Extension cache usability requires matching canonical source URL, movie filter, 
 | Transfer IMDb lists to Letterboxd | Browser `csv.ts`, `types.ts`, `Picker.tsx`, storage and a new export boundary if needed; extension acquisition/cache and popup controls if included. Read the transfer notes for the existing Letterboxd import route and preservation requirements. |
 | Add filtering or avoid repeat picks | Browser `pickerState.ts`, `usePicker.ts`, and `titles.ts`; extension `pickRandom`, scraper filtering, cache behavior, and popup settings. Current filtering happens at different stages. |
 | Change title details or add metadata | Browser `types.ts`, `csv.ts`, `enrich.ts`, `MovieDetails`; extension `parseTitleNode`, DOM fallback, `showMovie`, popup markup; both persistence contracts. |
-| Change source/settings or restore behavior | Browser `storage.ts`, `validation.ts`, `storageMigration.ts`, `usePicker.ts`, and reducer actions; extension sync/local helpers, message contract, `saveSettingsIfNeeded`, `applyImportState`. |
+| Change source/settings or restore behavior | Browser `storage.ts`, `validation.ts`, `usePicker.ts`, and reducer actions; extension sync/local helpers, message contract, `saveSettingsIfNeeded`, `applyImportState`. |
 | Change appearance or copy | Browser `Picker.tsx`, `index.css`, `index.html`; extension popup HTML/JS/CSS. Branding and link labels are duplicated. |
 | Change hosting or site URL | Vite `base`, canonical/social/JSON-LD URLs, `public/sitemap.xml`, `public/robots.txt`, README links, Pages workflow. |
 
@@ -186,7 +182,7 @@ replace manual browser and fresh account-export verification.
 
 ## Provider themes and verification (#4)
 
-`provider.ts` applies the theme; selection is persisted through the options adapter. `main.tsx` initializes migration and applies the theme before mounting.
+`provider.ts` applies the theme; selection is persisted through the options adapter. `main.tsx` loads saved options and applies the theme before mounting.
 `Picker` restores provider-specific lists and filters, including empty-list preferences,
 and invalidates pending file reads when switching. Source labels from #3 restore on
 reload and switching. A wrong-provider CSV fails without replacing either list.
@@ -200,7 +196,7 @@ root, plus build/lint from `browser-app/`. #4 used headless Chromium with extern
 requests blocked to exercise both themes in empty/ready/result/error states,
 keyboard radio switching/focus, 320px layout, independent filters (also while empty),
 reload, replace, failed-import preservation, and clear isolation. Browser checks also
-cover the #3 v7 fixture and legacy-only IMDb followed by first Letterboxd import.
+cover the #3 v7 fixture and independent IMDb and Letterboxd imports.
 These checks do not verify fresh authenticated exports, live JSONP, or extension UI.
 
 ### Spacing conventions
@@ -215,6 +211,6 @@ primary controls and visible focus. Keep component geometry independent of theme
 
 ## Browser refactor verification
 
-The refactor enables TypeScript strict mode and preserves the single-key disk layout. Browser Node tests cover provider imports, pure state transitions, canonical identity, metadata validation/deduplication/retry/JSONP cleanup, read-only recovery, explicit migration, and persistence failures. The root IMDb suite also exercises its unchanged extension scenarios.
+The refactor enables TypeScript strict mode and preserves the single-key disk layout. Browser Node tests cover provider imports, pure state transitions, canonical identity, metadata validation/deduplication/retry/JSONP cleanup, read-only loading, current-format restoration, and persistence failures. The root IMDb suite also exercises its unchanged extension scenarios.
 
-A temporary headless Chromium harness exercised real file-input events, legacy IMDb restoration and runtime conversion, import/filter/pick, provider isolation, custom-list labels, failed/wrong-provider replacement, same-filename replacement, reload, clear, stale file reads, quota failure/recovery, inaccessible storage, and 320px overflow. Intercepted JSONP responses verified that enrichment preserves a newer filter and does not update a replacement source. No runtime exceptions occurred. External provider responses were blocked or simulated; these checks do not establish live IMDb endpoint or fresh authenticated export compatibility.
+A temporary headless Chromium harness exercised real file-input events, import/filter/pick, provider isolation, custom-list labels, failed/wrong-provider replacement, same-filename replacement, reload, clear, stale file reads, quota failure/recovery, inaccessible storage, and 320px overflow. Intercepted JSONP responses verified that enrichment preserves a newer filter and does not update a replacement source. No runtime exceptions occurred. External provider responses were blocked or simulated; these checks do not establish live IMDb endpoint or fresh authenticated export compatibility.

@@ -4,7 +4,7 @@ Issues refined on 2026-11-08 using the [codebase guide](codebase-guide.md). GitH
 
 | Issue | Delivery scope | Reference notes |
 | --- | --- | --- |
-| [#1 — Letterboxd watchlists](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/1) | Browser CSV import, provider-aware identity/persistence, random picking, compatible IMDb restore. | [Letterboxd support](letterboxd-support.md) |
+| [#1 — Letterboxd watchlists](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/1) | Browser CSV import, provider-aware identity/persistence, random picking, IMDb saved-list restore. | [Letterboxd support](letterboxd-support.md) |
 | [#2 — IMDb custom lists](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/2) | Existing CSV path regression coverage; extension completeness/cache validation and explicit list copy. Real export/live Chrome verification remains. | [IMDb custom-list verification](imdb-custom-lists.md), [codebase guide](codebase-guide.md) |
 | [#3 — Letterboxd custom lists](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/3) | Browser CSV import of custom lists, reusing #1's provider foundation and verifying actual export shapes. | [Letterboxd support](letterboxd-support.md) |
 | [#4 — Neutral naming and provider themes](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/4) | Neutral display name and full-page IMDb/Letterboxd toggle with remembered selection and preserved provider-associated data. | [Codebase guide](codebase-guide.md) |

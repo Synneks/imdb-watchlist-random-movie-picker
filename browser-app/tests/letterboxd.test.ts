@@ -55,13 +55,12 @@ test("empty/unsupported/unclosed CSV and entirely invalid films fail", () => {
   }
 });
 
-test("IMDb CSV and legacy saved data preserve identity, details and filters", () => {
+test("IMDb CSV and saved data preserve identity, details and filters", () => {
   const items = parseImdbWatchlistCsv("Const,Title,URL,IMDb Rating,Title Type\ntt123,Example,https://www.imdb.com/title/tt123/,8.2,Movie");
   assert.equal(items[0].id, "tt123");
   assert.equal(items[0].provider, "imdb");
   assert.equal(items[0].imdbId, "tt123");
-  const { provider: _provider, imdbId: _imdbId, ...legacyItem } = items[0];
-  values.set("imdb-watchlist-picker-v1", JSON.stringify({ items: [legacyItem], fileName: "old.csv", moviesOnly: true, importedAt: 1 }));
+  saveWatchlist({ provider: "imdb", items, fileName: "watchlist.csv", moviesOnly: true, importedAt: 1 });
   const restored = loadWatchlist("imdb")!;
   assert.equal(restored.provider, "imdb");
   assert.equal(restored.items[0].rating, 8.2);
@@ -89,9 +88,9 @@ test("provider restore, replacement, failure preservation and clear isolation", 
 });
 
 test("corrupt storage is ignored and provider mixing rejected", () => {
-  values.set("imdb-watchlist-picker-v1", "{");
+  values.set("watchlist-picker-options", "{");
   assert.equal(loadWatchlist(), null);
-  values.set("imdb-watchlist-picker-v1", JSON.stringify({ provider: "imdb", items: parseLetterboxdWatchlistCsv(fixture) }));
+  values.set("watchlist-picker-options", JSON.stringify({ imdb: { selected: true, watchlist: { provider: "imdb", items: parseLetterboxdWatchlistCsv(fixture) } } }));
   assert.equal(loadWatchlist(), null);
 });
 
@@ -99,14 +98,4 @@ test("Letterboxd-only identities never touch JSONP/browser APIs", async () => {
   for (const item of parseLetterboxdWatchlistCsv(fixture)) {
     assert.deepEqual(await enrichTitle(item.id), { poster: null, stars: [] });
   }
-});
-
-
-test("first import from another provider preserves legacy-only IMDb data", () => {
-  const items = parseImdbWatchlistCsv("Const,Title\ntt123,Legacy");
-  values.set("imdb-watchlist-picker-v1", JSON.stringify({ items, fileName: "legacy.csv", importedAt: 1, moviesOnly: true }));
-  saveWatchlist({ ...parseWatchlistCsv(fixture), fileName: "watchlist.csv", importedAt: 2, moviesOnly: false });
-  assert.equal(loadWatchlist("imdb")?.fileName, "legacy.csv");
-  assert.equal(loadWatchlist("imdb")?.items[0].id, "tt123");
-  assert.equal(loadWatchlist("letterboxd")?.items.length, 4);
 });

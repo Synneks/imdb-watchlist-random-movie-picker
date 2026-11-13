@@ -33,7 +33,7 @@ export type StoredWatchlist = {
   importWarnings?: string[];
 };
 
-/** One selected provider in memory; the disk serializer owns the historical flag layout. */
+/** One selected provider and one saved list per provider. */
 export type PickerOptions = {
   selectedProvider: Provider;
   lists: Record<Provider, StoredWatchlist | null>;
