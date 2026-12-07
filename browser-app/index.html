@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Random Movie Picker</title>
+    <script>
+      // Apply a saved Letterboxd theme before first paint; main.tsx validates the full record later.
+      // The key and shape match src/storage.ts.
+      try {
+        const saved = JSON.parse(localStorage.getItem("watchlist-picker-options"));
+        if (saved?.letterboxd?.selected === true) document.documentElement.dataset.provider = "letterboxd";
+      } catch {
+        // Missing access or damaged data keeps the default theme; the picker reports it.
+      }
+    </script>
     <meta
       name="description"
       content="Can't decide what to watch? Import an IMDb or Letterboxd list CSV and pick a random movie or TV show. Free, no login, runs in your browser."

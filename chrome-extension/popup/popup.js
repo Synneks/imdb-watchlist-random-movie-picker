@@ -276,7 +276,7 @@ async function importWatchlist() {
   }
 
   if (!els.watchlistSource.value.trim()) {
-    showError("Paste an IMDb watchlist or custom-list URL or ID above first.");
+    showError("Paste an IMDb watchlist/custom-list or Letterboxd list URL above first.");
     els.status.textContent = "List not configured";
     return;
   }

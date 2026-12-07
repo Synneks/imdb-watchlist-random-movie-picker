@@ -1,6 +1,6 @@
 # Letterboxd list support: implementation notes
 
-Status: browser CSV watchlist/custom-list import and provider selection/themes are implemented (#1/#3/#4). The extension remains IMDb-only. These notes accompany the [codebase guide](codebase-guide.md), based on exploration dated 2026-11-08. Recommendations below are starting points, not an approved feature specification.
+Status: browser CSV watchlist/custom-list import and provider selection/themes are implemented (#1/#3/#4). The extension separately imports Letterboxd list URLs. These notes accompany the [codebase guide](codebase-guide.md), based on exploration dated 2026-11-08. Recommendations below are starting points, not an approved feature specification.
 
 The [feature issue index](feature-issues.md) links the implementation scopes: #1 selects browser CSV watchlist import, #3 adds custom-list CSVs, and #4 owns the provider/theme toggle. The broader access options below are future extensions rather than blockers for those deliveries.
 
@@ -102,7 +102,7 @@ provider-toggle UX (#4), and the extension remain outside #3.
 
 ## Implemented provider selection (#4)
 
-The neutral Watchlist Random Picker UI offers IMDb/Letterboxd radios and themes the
+The neutral Random Movie Picker UI offers IMDb/Letterboxd radios and themes the
 whole page via a root attribute. Import requires the selected provider to match the
 detected CSV. Selection and saved data share `watchlist-picker-options`, with `imdb`
 and `letterboxd` objects containing `selected` and `watchlist` fields. Startup reads
@@ -113,4 +113,4 @@ into safe typed fields. Switching restores list, source
 label and movie filter without combining data.
 Only IMDb picks request IMDb enrichment. Static instructions/FAQ change with provider.
 The historical baseline assumptions above are retained for context; current contracts
-are recorded in the codebase guide. ZIP/pasted URL/extension import remain future work.
+are recorded in the codebase guide. Browser ZIP and pasted-URL import remain future work.

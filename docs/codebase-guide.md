@@ -13,9 +13,9 @@ Use the [feature issue index](feature-issues.md) for the current GitHub work ite
 The repository contains two independently runnable clients for selecting a random title from a list. Neither has a backend, authentication service, database, shared source package, or root package manifest.
 
 - **Browser app:** React 19, TypeScript, Vite; imports an IMDb or Letterboxd CSV selected by the user and saves the normalized list in `localStorage`. Deployed as static files to GitHub Pages.
-- **Chrome extension:** Manifest V3, plain JavaScript modules; uses the user's IMDb browser session to read a watchlist or custom list. Settings and cached titles live in Chrome extension storage.
+- **Chrome extension:** Manifest V3, plain JavaScript modules; uses the user's browser session to read an IMDb watchlist/custom list or a Letterboxd list. Settings and cached titles live in Chrome extension storage.
 
-Both select `items[Math.floor(Math.random() * items.length)]`. Picks are independent: repeats are allowed, and there is no pick history, watched-title exclusion, ranking, or recommendation engine. The browser holds one list per provider and restores the selected provider; the extension holds one IMDb list. Letterboxd watchlist and custom-list CSV imports are implemented in the browser.
+Both select `items[Math.floor(Math.random() * items.length)]`. Picks are independent: repeats are allowed, and there is no pick history, watched-title exclusion, ranking, or recommendation engine. The browser holds one list per provider and restores the selected provider; the extension holds one IMDb or Letterboxd list. Letterboxd watchlist and custom-list CSV imports are implemented in the browser.
 
 ## File index
 
@@ -184,7 +184,7 @@ replace manual browser and fresh account-export verification.
 
 ## Provider themes and verification (#4)
 
-`provider.ts` applies the theme; selection is persisted through the options adapter. `main.tsx` loads saved options and applies the theme before mounting.
+`provider.ts` applies the theme; selection is persisted through the options adapter. An inline script in `index.html` applies a saved Letterboxd theme before first paint, reading the same storage key as `storage.ts`. `main.tsx` then loads validated options and applies the theme before mounting.
 `Picker` restores provider-specific lists and filters, including empty-list preferences,
 and invalidates pending file reads when switching. Source labels from #3 restore on
 reload and switching. A wrong-provider CSV fails without replacing either list.

@@ -130,15 +130,6 @@ body > * {
   cursor: pointer;
 }
 
-.file-input {
-  /* Keep the native file control available to button-triggered clicks without showing it. */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  overflow: hidden;
-}
-
 .btn {
   /* A common control base keeps buttons and outbound links visually consistent. */
   display: inline-flex;

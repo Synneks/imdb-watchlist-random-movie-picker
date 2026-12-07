@@ -73,7 +73,7 @@ filter preference. Switching clears the displayed error and restores the
 selected provider's list and current pick; it never merges lists. Picks last until
 the page reloads. Clear affects only
 the selected provider. Repository/package/Pages paths stay as
-before. The extension has neutral display branding and continues to support IMDb.
+before. The extension has neutral display branding and imports IMDb and Letterboxd list URLs.
 
 Validation for #4: build and lint, Node importer/storage/preference tests, and a
 headless Chromium workflow at desktop and 320px widths. Both themes were exercised

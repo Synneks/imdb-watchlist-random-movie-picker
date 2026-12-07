@@ -6,6 +6,11 @@ import type { LoadedOptions, OptionsStorage } from "./storage.ts";
 
 type PickerProps = { initial: LoadedOptions; storage: OptionsStorage };
 
+/** The instructions are a collapsed card in index.html; expand it before the link scrolls there. */
+function openInstructions() {
+  document.getElementById("how-to")?.setAttribute("open", "");
+}
+
 /** Render the picker; state transitions and browser operations live in usePicker. */
 export default function Picker({ initial, storage }: PickerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -46,8 +51,8 @@ export default function Picker({ initial, storage }: PickerProps) {
 
       <input
         ref={fileInputRef}
-        className="file-input"
         type="file"
+        hidden
         accept=".csv,text/csv"
         onChange={(event) => {
           void picker.importFile(event.target.files?.[0]);
@@ -119,7 +124,7 @@ export default function Picker({ initial, storage }: PickerProps) {
       ) : (
         <p className="hint">
           Follow the export steps below, then import the CSV.{" "}
-          <a href="#how-to">How to export from {providerName}</a>
+          <a href="#how-to" onClick={openInstructions}>How to export from {providerName}</a>
         </p>
       )}
     </section>

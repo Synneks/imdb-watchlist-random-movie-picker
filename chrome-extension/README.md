@@ -1,6 +1,6 @@
 # Random Movie Picker — Chrome extension
 
-Pick a random movie or show from an IMDb watchlist or custom list.
+Pick a random movie or show from an IMDb watchlist or custom list, or a Letterboxd list.
 
 ## Install (developer mode)
 
