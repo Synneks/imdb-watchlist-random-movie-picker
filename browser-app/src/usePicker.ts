@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseWatchlistCsv } from "./csv.ts";
 import { enrichTitle } from "./enrich.ts";
 import { applyProviderTheme, PROVIDER_NAMES } from "./provider.ts";
-import { createPickerState, currentList, pickerReducer, pickerStatus } from "./pickerState.ts";
+import { createPickerState, currentList, currentSelection, pickerReducer, pickerStatus } from "./pickerState.ts";
 import type { PickerAction } from "./pickerState.ts";
 import type { LoadedOptions, OptionsStorage } from "./storage.ts";
 import type { Provider } from "./types.ts";
@@ -31,7 +31,8 @@ export function usePicker(initial: LoadedOptions, storage: OptionsStorage) {
   const list = currentList(state);
   const items = list?.items ?? [];
   const pool = eligibleTitles(items, list?.moviesOnly ?? false);
-  const pickedId = state.selection.kind === "result" ? state.selection.id : null;
+  const selection = currentSelection(state);
+  const pickedId = selection.kind === "result" ? selection.id : null;
   const picked = items.find(item => item.id === pickedId) ?? null;
 
   const lookupId = picked?.provider === "imdb" && !(picked.poster && picked.stars.length)
@@ -43,18 +44,17 @@ export function usePicker(initial: LoadedOptions, storage: OptionsStorage) {
   useEffect(() => {
     if (!lookupId || !pickedId) return;
     let active = true;
-    const selection = state.selection;
     const revision = state.revision;
     enrichTitle(lookupId).then(details => {
       const current = latest.current;
-      if (active && current.selection === selection && current.revision === revision
+      if (active && currentSelection(current) === selection && current.revision === revision
         && current.options.selectedProvider === provider && (details.poster || details.stars.length)) {
         dispatch({ type: "enrich", id: pickedId, details, now: Date.now() });
       }
     });
     return () => { active = false; };
     // Source revision cancels a lookup even when a replacement has the same film ID.
-  }, [pickedId, lookupId, provider, state.selection, state.revision, dispatch]);
+  }, [pickedId, lookupId, provider, selection, state.revision, dispatch]);
 
   /** Every new read, provider switch, clear, and unmount invalidates older file callbacks. */
   async function importFile(file: File | undefined) {

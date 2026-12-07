@@ -67,8 +67,9 @@ the current list.
 Selection and both providers' lists share one `watchlist-picker-options` local-storage
 record, with `imdb` and `letterboxd` entries. Each provider retains one
 list, its source label/filename, and its movie filter, including an empty-list
-filter preference. Switching clears the displayed pick/error and restores the
-selected provider's ready or empty state; it never merges lists. Clear affects only
+filter preference. Switching clears the displayed error and restores the
+selected provider's list and current pick; it never merges lists. Picks last until
+the page reloads. Clear affects only
 the selected provider. Repository/package/Pages paths stay as
 before. The extension has neutral display branding and continues to support IMDb.
 

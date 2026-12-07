@@ -9,6 +9,7 @@ Issues refined on 2026-11-08 using the [codebase guide](codebase-guide.md). GitH
 | [#3 — Letterboxd custom lists](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/3) | Browser CSV import of custom lists, reusing #1's provider foundation and verifying actual export shapes. | [Letterboxd support](letterboxd-support.md) |
 | [#4 — Neutral naming and provider themes](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/4) | Neutral display name and full-page IMDb/Letterboxd toggle with remembered selection and preserved provider-associated data. | [Codebase guide](codebase-guide.md) |
 | [#5 — IMDb-to-Letterboxd transfer](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/5) | Preview/export a list and guide the user through Letterboxd's reviewed CSV import. | [Transfer notes](imdb-to-letterboxd-transfer.md) |
+| [#6 — Keep picks when switching providers](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/6) | Implemented in the browser: each provider keeps its current pick for the session. | [Codebase guide](codebase-guide.md) |
 
 ## Sequence and boundaries
 

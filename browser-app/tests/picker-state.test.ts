@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseWatchlistCsv } from "../src/csv.ts";
-import { createPickerState, pickerReducer, pickerStatus, currentList } from "../src/pickerState.ts";
+import { createPickerState, pickerReducer, pickerStatus, currentList, currentSelection } from "../src/pickerState.ts";
 import { emptyOptions } from "../src/validation.ts";
 import { formatRuntime, truncateText } from "../src/formatters.ts";
 import { pickRandom } from "../src/titles.ts";
@@ -27,7 +27,7 @@ test("filter and enrichment preserve the complete source and original import tim
   assert.equal(currentList(state)?.moviesOnly, false);
   const picked = pickerReducer(filtered, { type: "pick", id: "tt123" });
   const enriched = pickerReducer(picked, { type: "enrich", id: "tt123", details: { poster: "https://images.example/poster.jpg", stars: ["Actor"] }, now: 300 });
-  assert.deepEqual(enriched.selection, { kind: "result", id: "tt123" });
+  assert.deepEqual(currentSelection(enriched), { kind: "result", id: "tt123" });
   assert.equal(currentList(enriched)?.importedAt, 100);
   assert.equal(currentList(enriched)?.items[0].stars[0], "Actor");
   assert.equal(currentList(state)?.items[0].stars.length, 0);
@@ -36,7 +36,7 @@ test("filter and enrichment preserve the complete source and original import tim
 test("filtering hides an ineligible result and empty preferences are provider specific", () => {
   const picked = pickerReducer(imported(), { type: "pick", id: "tt456" });
   const filtered = pickerReducer(picked, { type: "filter", checked: true, now: 200 });
-  assert.deepEqual(filtered.selection, { kind: "idle" });
+  assert.deepEqual(currentSelection(filtered), { kind: "idle" });
   assert.equal(pickerReducer(filtered, { type: "pick", id: "tt456" }), filtered);
   const other = pickerReducer(filtered, { type: "provider", provider: "letterboxd" });
   const emptyFilter = pickerReducer(other, { type: "filter", checked: true, now: 300 });
@@ -50,7 +50,7 @@ test("wrong-provider replacement leaves source, selection and source revision in
   const state = pickerReducer(imported(), { type: "pick", id: "tt123" });
   const failed = pickerReducer(state, { type: "import", parsed: letterboxd, fileName: "imdb.csv", now: 200 });
   assert.equal(failed.options, state.options);
-  assert.equal(failed.selection, state.selection);
+  assert.equal(failed.selections, state.selections);
   assert.equal(failed.revision, state.revision);
   assert.match(failed.error!, /Select Letterboxd/);
   const enriched = pickerReducer(failed, { type: "enrich", id: "tt123", details: { poster: null, stars: ["Actor"] }, now: 300 });
@@ -63,12 +63,35 @@ test("same-filename replacement resets result and source metadata; clear isolate
   state = pickerReducer(state, { type: "pick", id: letterboxd.items[0].id });
   const replaced = pickerReducer(state, { type: "import", parsed: letterboxd, fileName: "same.csv", now: 300 });
   assert.equal(replaced.revision, state.revision + 1);
-  assert.deepEqual(replaced.selection, { kind: "idle" });
+  assert.deepEqual(currentSelection(replaced), { kind: "idle" });
   assert.equal(currentList(replaced)?.sourceName, undefined);
   const cleared = pickerReducer(replaced, { type: "clear" });
   assert.equal(currentList(cleared), null);
   assert.equal(cleared.options.lists.imdb?.items.length, 2);
   assert.equal(cleared.options.selectedProvider, "letterboxd");
+});
+
+test("each provider keeps its own pick across switches, replacement and clear", () => {
+  const switchTo = (state: ReturnType<typeof initial>, provider: "imdb" | "letterboxd") => pickerReducer(state, { type: "provider", provider });
+  const imdbPick = { kind: "result", id: "tt456" };
+  const otherPick = { kind: "result", id: letterboxd.items[0].id };
+  let state = switchTo(pickerReducer(imported(), { type: "pick", id: "tt456" }), "letterboxd");
+  assert.deepEqual(currentSelection(state), { kind: "idle" });
+  state = pickerReducer(state, { type: "import", parsed: letterboxd, fileName: "other.csv", now: 200 });
+  state = pickerReducer(state, { type: "pick", id: otherPick.id });
+  state = switchTo(state, "imdb");
+  assert.deepEqual(currentSelection(state), imdbPick);
+  state = switchTo(state, "letterboxd");
+  assert.deepEqual(currentSelection(state), otherPick);
+  for (const action of [
+    { type: "import", parsed: letterboxd, fileName: "other.csv", now: 300 },
+    { type: "filter", checked: true, now: 300 },
+    { type: "clear" },
+  ] as const) {
+    assert.deepEqual(currentSelection(switchTo(pickerReducer(state, action), "imdb")), imdbPick);
+  }
+  const cleared = pickerReducer(state, { type: "clear" });
+  assert.deepEqual(currentSelection(switchTo(switchTo(cleared, "imdb"), "letterboxd")), { kind: "idle" });
 });
 
 test("status is derived from eligible titles and display helpers honor their inputs", () => {

@@ -65,13 +65,13 @@ Paths below are relative to the repository root. Function names are navigation a
 ## Browser import-to-pick flow
 
 1. `main.tsx` creates the storage adapter and loads saved options before rendering. The loaded snapshot and storage interface are passed to the picker; React initialization performs no storage writes.
-2. `Picker` renders controls and delegates intentions to `usePicker`. A pure reducer holds provider options, a picked ID, feedback and a source revision. List presence, selected details, eligible pool and status text are derived.
+2. `Picker` renders controls and delegates intentions to `usePicker`. A pure reducer holds provider options, one session-only picked ID per provider, feedback and a source revision. List presence, selected details, eligible pool and status text are derived.
 3. File imports use `File.text()`. A request counter ignores reads superseded by another import, provider switch, clear, or unmount. `parseWatchlistCsv` tokenizes once and dispatches IMDb, Letterboxd watchlist or v7/table custom-list normalization. Wrong-provider and malformed imports retain the previous list.
 4. Import normalization canonicalizes native film URLs/IDs, deduplicates first valid rows, and keeps missing metadata safe. Letterboxd personal ratings are ignored. Runtime remains numeric until display. Custom-list preambles supply an optional source label.
 5. Reducer actions calculate a complete new snapshot. The hook saves changed options outside React state updaters. Save failures retain usable session state and show a visible unsaved warning. A successful later save persists the whole current snapshot.
 6. The movie filter derives eligible titles without deleting source rows. Known movie/TV-movie types and unknown types pass. Selecting a pick stores only its ID; rendered details always come from the current full list.
 7. IMDb picks missing poster/credits request optional JSONP enrichment. The client validates the exact requested ID, shares in-flight requests, caches valid responses and permits retry after transport/invalid-payload failures. Effect cleanup ignores stale source/pick responses. Letterboxd picks skip IMDb requests even if an external IMDb ID exists.
-8. Source replacement/clear resets the pick and increments source revision. Switching providers restores its existing list/filter/label. Filter and enrichment updates retain `importedAt` and set `updatedAt`.
+8. Source replacement/clear resets that provider's pick and increments source revision. Switching providers restores its existing list/filter/label and current pick. Picks are not saved across reloads. Filter and enrichment updates retain `importedAt` and set `updatedAt`.
 
 The JSONP endpoint remains `https://sg.media-imdb.com/suggests/t/<id>.json`, with a seven-second timeout. Cleanup restores previous callbacks and removes scripts/timers. Failure leaves the basic pick usable. Google Fonts, IMDb metadata and poster image hosts can receive network requests; the CSV itself is read locally.
 
