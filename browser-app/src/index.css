@@ -117,6 +117,10 @@ body > * {
   color: var(--muted);
 }
 
+.status p {
+  margin: 0;
+}
+
 .checkbox {
   display: flex;
   align-items: center;

@@ -1,7 +1,7 @@
-import type { Title } from "./types.ts";
+import type { ParsedTitles, Title } from "./types.ts";
 import { normalizeHeader, column, cell, parseNumber } from "./csvTable.ts";
 import { normalizeImdbUrl } from "./identity.ts";
-import { uniqueTitles } from "./titles.ts";
+import { collectTitles } from "./titles.ts";
 
 /** Resolve historical export aliases once per table. */
 function imdbColumns(headers: string[]) {
@@ -39,11 +39,11 @@ function parseImdbRow(row: string[], columns: ReturnType<typeof imdbColumns>): T
 }
 
 /** Normalize an IMDb table, preserving the first valid row for each canonical identity. */
-export function parseImdbRows(rows: string[][]): Title[] {
+export function parseImdbRows(rows: string[][]): ParsedTitles {
   if (rows.length < 2) throw new Error("That CSV looks empty. Export your list from IMDb and try again.");
   const columns = imdbColumns(rows[0].map(normalizeHeader));
   if (columns.constIndex < 0 && columns.titleIndex < 0) throw new Error("This does not look like an IMDb export. Use ⋯ → Export on your IMDb watchlist or custom-list page.");
-  const items = uniqueTitles(rows.slice(1).map(row => parseImdbRow(row, columns)).filter((item): item is Title => item !== null));
-  if (!items.length) throw new Error("No titles found in that CSV.");
-  return items;
+  const parsed = collectTitles(rows.slice(1).map(row => parseImdbRow(row, columns)));
+  if (!parsed.items.length) throw new Error("No titles found in that CSV.");
+  return parsed;
 }

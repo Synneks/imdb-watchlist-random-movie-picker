@@ -52,7 +52,7 @@ test("wrong-provider replacement leaves source, selection and source revision in
   assert.equal(failed.options, state.options);
   assert.equal(failed.selections, state.selections);
   assert.equal(failed.revision, state.revision);
-  assert.match(failed.error!, /Select Letterboxd/);
+  assert.equal(failed.error, "This CSV is from Letterboxd. Select Letterboxd before importing it.");
   const enriched = pickerReducer(failed, { type: "enrich", id: "tt123", details: { poster: null, stars: ["Actor"] }, now: 300 });
   assert.equal(enriched.error, failed.error);
 });
@@ -97,7 +97,7 @@ test("each provider keeps its own pick across switches, replacement and clear", 
 test("status is derived from eligible titles and display helpers honor their inputs", () => {
   const state = imported();
   assert.equal(pickerStatus(state), "Imported 2 titles");
-  assert.equal(pickerStatus(pickerReducer(state, { type: "filter", checked: true, now: 1 })), "1 titles in list");
+  assert.equal(pickerStatus(pickerReducer(state, { type: "filter", checked: true, now: 1 })), "1 title in list");
   assert.equal(formatRuntime(imdb.items[0].runtimeMinutes), "2h 22m");
   assert.equal(truncateText("abcdefghijk", 8), "abcde...");
   assert.equal(truncateText("abcdefghijk", 2), "ab");

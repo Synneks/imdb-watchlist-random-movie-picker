@@ -1,4 +1,4 @@
-import type { Title } from "./types.ts";
+import type { ParsedTitles, Title } from "./types.ts";
 
 export type TitleEnrichment = Pick<Title, "poster" | "stars">;
 
@@ -21,6 +21,16 @@ export function pickRandom(items: Title[], random: () => number = Math.random): 
 /** Merge optional metadata without erasing details already available in the source. */
 export function mergeEnrichment(title: Title, details: TitleEnrichment): Title {
   return { ...title, poster: details.poster ?? title.poster, stars: details.stars.length ? details.stars : title.stars };
+}
+
+/** Collapse duplicates and report rows without a usable identity; null marks such a row. */
+export function collectTitles(rows: (Title | null)[]): ParsedTitles {
+  const valid = rows.filter((item): item is Title => item !== null);
+  const skipped = rows.length - valid.length;
+  return {
+    items: uniqueTitles(valid),
+    ...(skipped ? { importWarnings: [`Skipped ${skipped} ${skipped === 1 ? "row" : "rows"} without a valid title or link.`] } : {}),
+  };
 }
 
 /** Keep the first valid occurrence of a provider-native identity, preserving source order. */

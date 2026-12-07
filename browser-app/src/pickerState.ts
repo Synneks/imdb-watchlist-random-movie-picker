@@ -61,7 +61,7 @@ export function pickerReducer(state: PickerState, action: PickerAction): PickerS
     case "provider":
       return { ...state, options: { ...state.options, selectedProvider: action.provider }, error: null, lastAction: "restored" };
     case "import": {
-      if (action.parsed.provider !== provider) return { ...state, error: `This is a ${PROVIDER_NAMES[action.parsed.provider]} CSV. Select ${PROVIDER_NAMES[action.parsed.provider]} before importing it.` };
+      if (action.parsed.provider !== provider) return { ...state, error: `This CSV is from ${PROVIDER_NAMES[action.parsed.provider]}. Select ${PROVIDER_NAMES[action.parsed.provider]} before importing it.` };
       const next = replaceList(state, { ...action.parsed, moviesOnly: list?.moviesOnly ?? false, fileName: action.fileName, importedAt: action.now });
       return { ...replaceSelection(next, { kind: "idle" }), error: null, lastAction: "imported", revision: state.revision + 1 };
     }
@@ -93,6 +93,7 @@ export function pickerStatus(state: PickerState): string {
   if (!list?.items.length) return `Upload your ${PROVIDER_NAMES[state.options.selectedProvider]} CSV to get started`;
   const count = eligibleTitles(list.items, list.moviesOnly).length;
   if (!count) return "Filter hides every title — uncheck to pick again";
-  if (state.lastAction === "imported") return `Imported ${count} titles`;
-  return state.lastAction === "restored" ? `${count} titles saved` : `${count} titles in list`;
+  const titles = `${count} ${count === 1 ? "title" : "titles"}`;
+  if (state.lastAction === "imported") return `Imported ${titles}`;
+  return state.lastAction === "restored" ? `${titles} saved` : `${titles} in list`;
 }

@@ -30,7 +30,10 @@ export default function Picker({ initial, storage }: PickerProps) {
           </label>
         ))}
       </fieldset>
-      <p className="status" role="status">{status}</p>
+      <div className="status" role="status">
+        <p>{status}</p>
+        {picker.list?.importWarnings?.map(warning => <p key={warning}>{warning}</p>)}
+      </div>
 
       <label className="checkbox">
         <input

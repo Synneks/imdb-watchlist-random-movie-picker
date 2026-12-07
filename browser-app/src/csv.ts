@@ -19,22 +19,22 @@ export function parseWatchlistCsv(text: string): ParsedList {
   // A normal Letterboxd watchlist is recognized by its URI column; remaining IMDb exports
   // are recognized by one of their stable ID/URL headers.
   if (headers.includes("letterboxd uri")) {
-    return { provider: "letterboxd", items: parseLetterboxdWatchlistRows(rows) };
+    return { provider: "letterboxd", ...parseLetterboxdWatchlistRows(rows) };
   }
   if (headers.some((header) => ["const", "imdb id", "tconst", "url", "title url"].includes(header))) {
-    return { provider: "imdb", items: parseImdbRows(rows) };
+    return { provider: "imdb", ...parseImdbRows(rows) };
   }
   throw new Error("Unsupported or empty CSV. Import an IMDb list export or an extracted Letterboxd watchlist/custom-list CSV; ZIP files and list URLs are not supported.");
 }
 
 /** Direct parser entry points share the row normalizers used by format detection. */
 export function parseImdbWatchlistCsv(text: string): Title[] {
-  return parseImdbRows(parseCsv(text));
+  return parseImdbRows(parseCsv(text)).items;
 }
 
 /** Read a Letterboxd account watchlist CSV. */
 export function parseLetterboxdWatchlistCsv(text: string): Title[] {
-  return parseLetterboxdWatchlistRows(parseCsv(text));
+  return parseLetterboxdWatchlistRows(parseCsv(text)).items;
 }
 
 /** Read either a v7 preamble or a table-only custom-list CSV. */

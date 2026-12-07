@@ -1,38 +1,42 @@
-import type { ParsedList, Title } from "./types.ts";
+import type { ParsedList, ParsedTitles, Title } from "./types.ts";
 import { normalizeHeader, cell, parseNumber } from "./csvTable.ts";
 import { normalizeLetterboxdUrl } from "./identity.ts";
-import { uniqueTitles } from "./titles.ts";
+import { collectTitles } from "./titles.ts";
 
 /** Parse the watchlist CSV from a Letterboxd account data export. */
-export function parseLetterboxdWatchlistRows(rows: string[][]): Title[] {
+export function parseLetterboxdWatchlistRows(rows: string[][]): ParsedTitles {
   const headers = (rows[0] ?? []).map(normalizeHeader);
   const nameIndex = headers.indexOf("name");
   const uriIndex = headers.indexOf("letterboxd uri");
   if (nameIndex < 0 || uriIndex < 0) {
     throw new Error("Unsupported Letterboxd watchlist CSV. Extract watchlist.csv from your account export (Name and Letterboxd URI columns are required).");
   }
+  // Diary and review exports share the watchlist columns, but their links open a member's
+  // entry and repeat for rewatches, so they cannot identify films.
+  if (["rewatch", "watched date"].some(header => headers.includes(header))) {
+    throw new Error("This is a Letterboxd diary or reviews CSV. Import watchlist.csv or a custom-list CSV from your account export instead.");
+  }
   return normalizeLetterboxdFilms(rows.slice(1), headers, uriIndex);
 }
 
 /** Build common Title records from Letterboxd's name/URL/year table columns. */
-function normalizeLetterboxdFilms(rows: string[][], headers: string[], uriIndex: number): Title[] {
+function normalizeLetterboxdFilms(rows: string[][], headers: string[], uriIndex: number): ParsedTitles {
   const nameIndex = headers.indexOf("name");
-  const items: Title[] = [];
   // Keep original order and the first valid row for each normalized Letterboxd identity.
-  for (const row of rows) {
+  const parsed = collectTitles(rows.map((row): Title | null => {
     const title = cell(row, nameIndex);
     const identity = normalizeLetterboxdUrl(cell(row, uriIndex));
-    if (!title || !identity) continue;
+    if (!title || !identity) return null;
     const year = parseNumber(cell(row, headers.indexOf("year")));
-    items.push({
+    return {
       ...identity, provider: "letterboxd", title,
       year: year != null && Number.isInteger(year) && year > 0 ? year : null,
       rating: null, voteCount: null, type: null, runtimeMinutes: null,
       director: null, stars: [], plot: null, poster: null, metascore: null, certificate: null,
-    });
-  }
-  if (!items.length) throw new Error("No valid films found in that Letterboxd CSV. Rows need a name and a Letterboxd film link.");
-  return uniqueTitles(items);
+    };
+  }));
+  if (!parsed.items.length) throw new Error("No valid films found in that Letterboxd CSV. Rows need a name and a Letterboxd film link.");
+  return parsed;
 }
 
 /** Distinguish a Letterboxd custom-list film table from its metadata preamble. */
@@ -61,7 +65,7 @@ export function parseLetterboxdCustomListRows(rows: string[][]): ParsedList {
   return {
     provider: "letterboxd",
     sourceName,
-    items: normalizeLetterboxdFilms(rows.slice(filmIndex + 1), headers, headers.indexOf("url")),
+    ...normalizeLetterboxdFilms(rows.slice(filmIndex + 1), headers, headers.indexOf("url")),
   };
 }
 

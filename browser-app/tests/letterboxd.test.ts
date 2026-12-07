@@ -55,6 +55,24 @@ test("empty/unsupported/unclosed CSV and entirely invalid films fail", () => {
   }
 });
 
+test("diary and review exports are rejected because their links open entries, not films", () => {
+  for (const header of ["Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date", "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Review,Tags,Watched Date"]) {
+    assert.throws(() => parseWatchlistCsv(`${header}\n2026-01-01,Film,2000,https://boxd.it/entry1`), /diary or reviews/);
+  }
+});
+
+test("skipped rows are reported for every format; duplicates and clean files are not", () => {
+  const warnings = (text: string) => parseWatchlistCsv(text).importWarnings;
+  assert.equal(warnings(fixture), undefined);
+  assert.equal(warnings("Name,Letterboxd URI\nA,https://boxd.it/1\nAgain,https://boxd.it/1"), undefined);
+  assert.deepEqual(warnings("Name,Letterboxd URI\nA,https://boxd.it/1\nB,https://evil.test/"), ["Skipped 1 row without a valid title or link."]);
+  assert.deepEqual(warnings("Position,Name,URL\n1,A,https://boxd.it/1\n2,,https://boxd.it/2\n3,C,"), ["Skipped 2 rows without a valid title or link."]);
+  const imdb = parseWatchlistCsv("Const,Title\ntt123,A\nnm456,Person");
+  assert.deepEqual(imdb.importWarnings, ["Skipped 1 row without a valid title or link."]);
+  saveWatchlist({ ...imdb, fileName: "imdb.csv", moviesOnly: false, importedAt: 1 });
+  assert.deepEqual(loadWatchlist("imdb")?.importWarnings, imdb.importWarnings);
+});
+
 test("IMDb CSV and saved data preserve identity, details and filters", () => {
   const items = parseImdbWatchlistCsv("Const,Title,URL,IMDb Rating,Title Type\ntt123,Example,https://www.imdb.com/title/tt123/,8.2,Movie");
   assert.equal(items[0].id, "tt123");

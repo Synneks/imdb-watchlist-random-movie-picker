@@ -39,5 +39,8 @@ export type PickerOptions = {
   lists: Record<Provider, StoredWatchlist | null>;
 };
 
-/** Recognized source format plus optional custom-list metadata. */
-export type ParsedList = { provider: Provider; items: Title[]; sourceName?: string };
+/** Recognized source format plus optional custom-list metadata and notes about unusable rows. */
+export type ParsedList = { provider: Provider; items: Title[]; sourceName?: string; importWarnings?: string[] };
+
+/** Titles from one film table, with notes about rows that could not be used. */
+export type ParsedTitles = Pick<ParsedList, "items" | "importWarnings">;

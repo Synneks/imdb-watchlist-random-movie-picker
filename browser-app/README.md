@@ -39,10 +39,12 @@ falling back to the uploaded filename.
 First-seen film order is retained and duplicate normalized links collapse. Each
 pick is an independent random draw; positions do not weight it. Films with unknown
 types remain eligible under the movie filter. Invalid links/missing names are
-skipped; an empty or wholly invalid file fails and preserves the previous list.
+skipped and counted below the import status; an empty or wholly invalid file fails and preserves the previous list.
 Both `https://letterboxd.com/film/.../` and `https://boxd.it/...` links are supported.
 The importer does not resolve short-link redirects, so a short link and its long
 alias can remain separate entries. Missing film details need no IMDb lookup.
+Diary and review CSVs are rejected because their links open a member's entries
+rather than films.
 
 No ZIP upload, pasted-URL acquisition, merging, or extension import is included.
 Fixture sources and the fresh-account verification gap are recorded in
