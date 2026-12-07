@@ -65,7 +65,7 @@ export default function Picker({ initial, storage }: PickerProps) {
           </div>
           <MovieDetails movie={picked} />
           <button type="button" className="btn link" onClick={() => fileInputRef.current?.click()}>
-            Replace list CSV
+            Replace list
           </button>
         </div>
       ) : (
