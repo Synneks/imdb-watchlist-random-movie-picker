@@ -11,6 +11,10 @@ Issues refined on 2026-11-08 using the [codebase guide](codebase-guide.md). GitH
 | [#5 — IMDb-to-Letterboxd transfer](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/5) | Preview/export a list and guide the user through Letterboxd's reviewed CSV import. | [Transfer notes](imdb-to-letterboxd-transfer.md) |
 | [#6 — Keep picks when switching providers](https://github.com/Synneks/imdb-watchlist-random-movie-picker/issues/6) | Implemented in the browser: each provider keeps its current pick for the session. | [Codebase guide](codebase-guide.md) |
 
+## Proposed library work
+
+The [browser library plan](browser-library-plan.md) records the proposed multi-list library, latest 10 picks, search and remembered removal, complete backups, and extension access to the website-owned database. It splits delivery into eight tasks with dependencies and acceptance checks. This is future work, separate from the issue scopes above and from IMDb-to-Letterboxd account transfer.
+
 ## Sequence and boundaries
 
 #1 provides the Letterboxd foundation for #3. Coordinate #4 with their identity/storage changes; visual work can begin separately, but its completed provider-switching flow requires working imports. #2 and #5 can proceed independently of those features.

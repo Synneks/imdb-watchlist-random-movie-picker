@@ -4,6 +4,8 @@ Explored on 2026-11-08 against commit `8b3de9897947edcf1af5b8baeca52161a6cee515`
 
 [IMDb-to-Letterboxd transfer notes](imdb-to-letterboxd-transfer.md) cover the separately requested list-transfer feature, including export and destination import.
 
+[Browser library plan](browser-library-plan.md) records proposed IndexedDB storage, multi-list selection, recent history, search/removal, backups, and shared extension access in eight delivery tasks. These are planned changes, not current application behavior.
+
 Use the [feature issue index](feature-issues.md) for the current GitHub work items, selected delivery scopes, and dependencies. It includes the neutral branding and provider-theme toggle request.
 
 ## Application boundaries
