@@ -168,6 +168,7 @@ async function scrapeWatchlistInPage(params) {
   let total = null;
   const unique = [];
   const seen = new Set();
+  let rowsRead = 0;
 
   for (let page = 1; page <= 100; page += 1) {
     search.set("page", String(page));
@@ -187,6 +188,7 @@ async function scrapeWatchlistInPage(params) {
       throw new Error("The IMDb list changed during import. Retry Import or Refresh; no partial list was saved.");
     }
 
+    rowsRead += batch.items.length;
     let added = 0;
     for (const item of batch.items) {
       if (seen.has(item.id)) continue;
@@ -195,6 +197,9 @@ async function scrapeWatchlistInPage(params) {
       added += 1;
     }
     if (unique.length === total) break;
+    // A list may contain a title twice, so its total can exceed the unique count.
+    // A page without any new title still fails: it looks the same as a repeated page.
+    if (added > 0 && rowsRead === total) break;
     if (unique.length > total || added === 0 || page === 100) {
       throw new Error(`Import incomplete: read ${unique.length} unique titles of ${total}. IMDb returned a repeated, empty, or unreadable page, or the 100-page limit was reached. Retry Import or Refresh; no partial list was saved.`);
     }

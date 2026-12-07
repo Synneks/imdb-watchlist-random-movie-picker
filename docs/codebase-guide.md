@@ -87,7 +87,7 @@ For a manual reading path, start with `main.tsx`, then `Picker`, `usePicker`, an
 4. `runImport` shares one in-flight import promise within the current worker instance. It calls `fetchWatchlist` with `activateTab: true, keepTab: true`. Explicit imports focus and retain the IMDb tab. Ordinary pick/refresh fetches use the defaults and close a newly created temporary tab in `finally`; an existing tab can be navigated and is retained.
 5. `fetchWatchlist` finds/creates a matching tab, navigates to the canonical URL with detail/order/page parameters, waits for completion (45-second timeout), then waits 800ms. The source is read without a server-side movie filter; filtering follows complete acquisition. It injects parameters into the page origin's `sessionStorage` under `imdb-scrape-params`, followed by `lib/injected-scrape.js`.
 6. The injected script reads `__NEXT_DATA__` first. It recognizes several `mainColumnData` list/search shapes and title-edge variants. Every page requires recognizable structured data and an explicit total. Later pages use credentialed, same-origin HTML fetches. DOM-only pages fail clearly instead of supplying a partial pool.
-7. Pagination completes only when the unique IMDb ID count equals the explicit reported total. Repeated/empty/failed pages, changing/unknown totals and reaching the 100-page cap report an incomplete import without saving a partial pool. The full source is then filtered to movies if requested.
+7. Pagination completes when the unique IMDb ID count equals the explicit reported total, or when the rows read equal it and the last page added a title (lists can contain a title twice). Repeated/empty/failed pages, changing/unknown totals and reaching the 100-page cap report an incomplete import without saving a partial pool. The full source is then filtered to movies if requested.
 8. The worker saves the list and progress. The popup observes local-storage changes, including from the separate panel window. Picking loads a usable cache or fetches again, then returns a random item for `showMovie`.
 
 ### Runtime message contract
@@ -114,7 +114,7 @@ The browser’s `Title` additionally requires `provider` and may carry `imdbId`;
 | Extension `chrome.storage.local` | `cachedWatchlist: {source, items, fetchedAt, moviesOnly, complete, sourceCount}`, `cachedAt`, `cacheVersion`; also `importState` and `importWindowId` | `source` is the parsed `{kind, id, url}`. Cache version is 3; TTL is one hour. |
 | IMDb page `sessionStorage` | `imdb-scrape-params: {baseUrl, kind, moviesOnly}` | Injection handoff only; separate from extension storage. |
 
-Browser `importedAt` is set only at import; filter/enrichment writes set `updatedAt`. Extension `importState` merges fields such as `status`, `message`, `error`, `count`, and `updatedAt`; statuses are `idle`, `running`, `done`, and `error`.
+Browser `importedAt` is set only at import; filter/enrichment writes set `updatedAt`. Extension `importState` merges fields such as `status`, `message`, `error`, `count`, and `updatedAt`; statuses are `idle`, `running`, `done`, and `error`. A `running` state left by a stopped worker becomes a retryable `error` when the next worker starts.
 
 Browser storage reads and writes only `watchlist-picker-options`. Startup loads the
 record without writing; no separate initialization step is needed. Missing storage

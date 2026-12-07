@@ -26,7 +26,8 @@ cached titles remain local to this device.
 
 The extension reads structured title data from your IMDb tab using your Chrome
 login. It fetches subsequent pages on the IMDb origin, checks the reported total
-against unique IMDb IDs, and filters locally after collecting the full list.
+against the titles read (a title listed twice is kept once), and filters locally
+after collecting the full list.
 No third-party API is used. The IMDb tab remains open after an explicit import.
 
 Repeated/empty/unreadable pages, changing totals, unknown totals, and the
@@ -48,6 +49,7 @@ stored source/filter settings remain compatible.
   IMDb while logged in, confirm that you can view it, then retry Import/Refresh.
 - **Import incomplete**: no partial pool was saved. Retry after checking access
   and the IMDb list; persistent repetition may indicate changed pagination.
+- **Import interrupted**: the browser or extension stopped during an import. Retry.
 - **No titles match**: disable the movie filter or select a nonempty list.
 - **Source/filter changed during import**: repeat import with current settings.
 

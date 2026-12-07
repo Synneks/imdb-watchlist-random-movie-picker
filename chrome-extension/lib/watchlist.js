@@ -1,9 +1,14 @@
+function imdbWatchlist(rawId) {
+  const id = /^ur/i.test(rawId) ? rawId.toLowerCase() : rawId;
+  return { provider: "imdb", kind: "watchlist", id, url: `https://www.imdb.com/user/${id}/watchlist` };
+}
+
 export function parseWatchlistUrl(input) {
   const trimmed = typeof input === "string" ? input.trim() : "";
   if (!trimmed) return null;
 
   if (/^ur\d{7,9}$/i.test(trimmed) || /^p\.[a-z0-9]+$/i.test(trimmed)) {
-    return { provider: "imdb", kind: "watchlist", id: trimmed, url: `https://www.imdb.com/user/${trimmed}/watchlist` };
+    return imdbWatchlist(trimmed);
   }
 
   if (/^ls\d{7,10}$/i.test(trimmed)) {
@@ -30,22 +35,12 @@ export function parseWatchlistUrl(input) {
 
     const userMatch = url.pathname.match(/^\/user\/((?:ur\d{7,9}|p\.[a-z0-9]+))\/watchlist\/?$/i);
     if (userMatch) {
-      return {
-        provider: "imdb",
-        kind: "watchlist",
-        id: userMatch[1],
-        url: `https://www.imdb.com/user/${userMatch[1]}/watchlist`,
-      };
+      return imdbWatchlist(userMatch[1]);
     }
 
     const userOnly = url.pathname.match(/^\/user\/((?:ur\d{7,9}|p\.[a-z0-9]+))\/?$/i);
     if (userOnly) {
-      return {
-        provider: "imdb",
-        kind: "watchlist",
-        id: userOnly[1],
-        url: `https://www.imdb.com/user/${userOnly[1]}/watchlist`,
-      };
+      return imdbWatchlist(userOnly[1]);
     }
   } catch {
     return null;

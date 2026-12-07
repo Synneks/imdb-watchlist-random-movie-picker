@@ -51,6 +51,20 @@ async function setImportState(partial) {
   return next;
 }
 
+// Imports live only in this worker's memory. A "running" state found at startup
+// belongs to a worker that stopped, and would otherwise lock the popup controls.
+async function clearInterruptedImport() {
+  const { status } = await getImportState();
+  if (status !== "running") return;
+  await setImportState({
+    status: "error",
+    message: "Import interrupted",
+    error: "The last import or refresh was interrupted before it finished. Retry Import or Refresh.",
+  });
+}
+
+const startupReady = clearInterruptedImport();
+
 async function ensurePanelWindow() {
   const { importWindowId } = await chrome.storage.local.get({ importWindowId: null });
 
@@ -193,6 +207,8 @@ async function runImport({ openPanel = false } = {}) {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
+      await startupReady;
+
       if (message.type === "importWatchlist") {
         const result = await runImport({ openPanel: message.openPanel === true });
         sendResponse({ ok: result.ok, count: result.count });

@@ -40,6 +40,15 @@ test('IMDb custom-list CSV: unique identities, links, quotes, BOM/CRLF and local
   }
 });
 
+test('full-column custom-list CSV keeps every title, including unreleased films without ratings', () => {
+  const items = parseImdbWatchlistCsv(fixture('marvel-studios-movies.csv'));
+  assert.equal(items.length, 42);
+  assert.equal(new Set(items.map((item) => item.id)).size, 42);
+  assert.equal(items[0].url, 'https://www.imdb.com/title/tt0371746/');
+  assert.equal(items.find((item) => item.id === 'tt10671440').rating, null);
+  assert.equal(items.filter((item) => isMovieType(item.type)).length, 42);
+});
+
 test('IMDb saved custom lists restore, replace and clear; failed parse leaves storage intact', async () => {
   const data = new Map();
   globalThis.localStorage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: (key) => data.delete(key) };
@@ -66,6 +75,8 @@ test('IMDb source parsing canonicalizes list/watchlist IDs and rejects unrelated
   for (const input of ['ur12345678', 'https://imdb.com/user/ur12345678/', 'https://imdb.com/user/ur12345678/watchlist?x=1']) {
     assert.equal(parseWatchlistUrl(input)?.kind, 'watchlist');
   }
+  assert.equal(parseWatchlistUrl('UR12345678').url, 'https://www.imdb.com/user/ur12345678/watchlist');
+  assert.equal(parseWatchlistUrl('https://imdb.com/user/UR12345678/').id, 'ur12345678');
   for (const input of [null, '', 'https://imdb.com.evil.test/list/ls123456789/', 'https://imdb.com/name/nm123/', 'ftp://imdb.com/list/ls123456789/', 'https://user@imdb.com/list/ls123456789/', 'https://imdb.com/list/ls1234567890123/', 'https://imdb.com/list/ls123456789/edit', 'https://imdb.com/user/ur12345678/ratings', 'https://imdb.com/x/list/ls123456789/']) {
     assert.equal(parseWatchlistUrl(input), null, String(input));
   }
@@ -145,13 +156,12 @@ test('recognized empty list and filtered-to-zero list are complete, not access f
   assert.equal(filtered.result.items.length, 0);
 });
 
-function workerHarness() {
+function workerHarness(local = {}) {
   let listener;
   let fetches = 0;
   let fail = false;
   let fetchHook = async () => {};
   const sync = { watchlistSource: 'ls123456789', moviesOnly: false };
-  const local = {};
   const storageArea = (data) => ({
     get: async (defaults) => ({ ...defaults, ...data }),
     set: async (values) => Object.assign(data, values),
@@ -240,6 +250,22 @@ test('overlapping pages deduplicate before assessing completeness', async () => 
   assert.equal(result.items.length, 3);
 });
 
+test('lists containing a title twice import once every row is read', async () => {
+  const listPage = (total, ids) => ({ props: { pageProps: { mainColumnData: { list: { titleListItemSearch: { total, edges: ids.map((id) => ({ listItem: { id } })) } } } } } });
+  const ids = (result) => Array.from(result.items, (item) => item.id);
+  const samePage = await scrape({ initial: listPage(3, ['tt1', 'tt2', 'tt1']), later: [] });
+  assert.deepEqual(ids(samePage.result), ['tt1', 'tt2']);
+  const acrossPages = await scrape({ initial: listPage(4, ['tt1', 'tt2']), later: [listPage(4, ['tt1', 'tt3'])] });
+  assert.deepEqual(ids(acrossPages.result), ['tt1', 'tt2', 'tt3']);
+  // The row count matches here too, but the second half of the list was never read.
+  const repeated = await scrape({ initial: listPage(4, ['tt1', 'tt2']), later: [listPage(4, ['tt1', 'tt2'])] });
+  assert.match(repeated.result.error, /2 unique titles of 4/);
+  const overlapping = await scrape({ initial: listPage(4, ['tt1', 'tt2']), later: [listPage(4, ['tt1', 'tt2', 'tt3']), listPage(4, ['tt3', 'tt4'])] });
+  assert.equal(overlapping.result.items.length, 4);
+  const unreadable = await scrape({ initial: listPage(3, ['tt1', 'tt2', 'nm1']), later: [listPage(3, [])] });
+  assert.match(unreadable.result.error, /2 unique titles of 3/);
+});
+
 test('100-page limit reports incomplete acquisition instead of a truncated success', async () => {
   const page = (number) => ({ props: { pageProps: { mainColumnData: { titleListItemSearch: { total: 101, edges: [{ node: { id: `tt${number}`, titleText: { text: `Title ${number}` } } }] } } } } });
   const { result, calls } = await scrape({ initial: page(1), later: Array.from({ length: 99 }, (_, i) => page(i + 2)) });
@@ -255,4 +281,30 @@ test('worker permits retry after invalid settings fail import validation', async
   worker.sync.watchlistSource = 'ls123456789';
   assert.equal((await worker.message({ type: 'importWatchlist' })).ok, true);
   assert.equal(worker.fetches, 1);
+});
+
+test('a restarted worker reports an interrupted import and allows retry, keeping its cache', async () => {
+  const local = {};
+  await workerHarness(local).message({ type: 'importWatchlist' });
+  local.importState = { status: 'running', message: 'Importing titles from the list…' };
+  const restarted = workerHarness(local);
+  const status = await restarted.message({ type: 'getStatus' });
+  assert.equal(status.importState.status, 'error');
+  assert.match(status.importState.error, /interrupted/);
+  assert.equal(status.cachedCount, 1);
+  assert.equal((await restarted.message({ type: 'importWatchlist' })).ok, true);
+  assert.equal(local.importState.status, 'done');
+});
+
+test('an import running in the current worker is not reported as interrupted', async () => {
+  const worker = workerHarness();
+  let finish;
+  const started = new Promise((resolve) => {
+    worker.fetchHook = () => { resolve(); return new Promise((done) => { finish = done; }); };
+  });
+  const importing = worker.message({ type: 'importWatchlist' });
+  await started;
+  assert.equal((await worker.message({ type: 'getStatus' })).importState.status, 'running');
+  finish();
+  assert.equal((await importing).ok, true);
 });

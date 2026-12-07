@@ -10,9 +10,13 @@ by issues #1/#4 and retain the `parseImdbWatchlistCsv(text): Title[]` interface.
 - Supported inputs: canonical IMDb watchlist/user paths, custom-list paths, and
   bare user/list IDs. Query/fragment parameters are discarded. Other hosts,
   credentials, non-HTTP schemes, unrelated paths and trailing edit/ratings paths
-  are rejected. IDs are normalized to lowercase.
+  are rejected. `ls` and `ur` IDs are normalized to lowercase; `p.` profile IDs
+  keep their case.
 - Page totals must be explicit nonnegative integers from recognized structured
-  data. Unique IMDb IDs, rather than collected row count, determine completion.
+  data. An import is complete when the unique IMDb IDs match the total, or when
+  the rows read match it and the last page added a title. The second case covers
+  lists that contain a title twice. A page with no new titles always fails,
+  because it cannot be told apart from a repeated page. Unreadable rows do not count.
 - Pages use list order for custom lists and detail view for watchlists. The
   full source is collected before local movie filtering, avoiding ambiguity
   between a filtered response and an unfiltered reported total.
@@ -28,6 +32,9 @@ by issues #1/#4 and retain the `parseImdbWatchlistCsv(text): Title[]` interface.
 - Settings are checked again before saving an acquisition. A changed source or
   filter discards that result. Refresh bypasses cache and reports failures while
   retaining a prior compatible result. Status only counts compatible caches.
+- Imports do not survive a worker stop. On startup the worker turns a leftover
+  `running` state into a retryable "Import interrupted" error, so closing the
+  browser during an import cannot lock the popup.
 
 ## Automated evidence
 
@@ -49,10 +56,11 @@ pool membership, storage restore/replace/clear, failed parsing without storage
 replacement, URL normalization/rejection, multi-page custom lists and watchlists,
 overlapping/repeated/failed pages, access/unknown-total failures, empty lists,
 the page cap, cache source/filter/TTL/version, sparse titles, forced refresh,
-failed-refresh recovery and settings changes during acquisition.
+failed-refresh recovery, settings changes during acquisition, lists with duplicate
+entries and recovery from an interrupted import.
 
-The tests use a synthetic CSV and structured page fixtures, explicitly documented
-in `tests/fixtures/imdb/README.md`. They exercise existing supported shapes,
+The tests use a synthetic CSV, structured page fixtures and a full-column CSV of
+unconfirmed provenance, documented in `tests/fixtures/imdb/README.md`. They exercise existing supported shapes,
 not a captured current IMDb response. The storage checks are module-level;
 they do not establish rendered React interaction behavior.
 
@@ -65,18 +73,25 @@ replacement, filtering to zero and recovery, and clear. IMDb enrichment and
 Google Fonts requests were blocked. This was a one-off CDP check using the
 synthetic fixture; it did not open the destination in a logged-in IMDb session.
 
-No authenticated Chrome/IMDb session or real sanitized export was used during
-implementation. These acceptance items remain unverified:
+On 2026-12-07 the same browser flow passed headless with
+`marvel-studios-movies.csv` (42 unique titles), with external requests blocked.
+The unpacked extension was also loaded in Chromium 155 against a local server
+standing in for IMDb. Multi-page list and watchlist imports by URL and bare ID,
+403/404/human-check pages, failed and repeated later pages, source/filter changes,
+refresh, cache expiry, retry and the import panel behaved as described above.
+Live IMDb was not reached: it returned 403 or a human check to the test browser.
 
-1. Capture a sanitized current custom-list export, record its provenance and
-   compare parsed unique count and IMDb links with the source.
-2. Repeat the headless browser flow with that real export in the interactive UI,
-   including opening the picked destination and restoring an actual old saved
-   IMDb list. The synthetic UI and module checks above passed; real data and
-   opening the external IMDb page remain unverified.
+No authenticated Chrome/IMDb session or export with confirmed provenance has been
+used. These acceptance items remain unverified:
+
+1. Confirm and record where `marvel-studios-movies.csv` came from, or capture another
+   sanitized export, and compare its unique count and IMDb links with the source.
+2. Open a picked title from the browser app on live IMDb. Restoring old saved lists
+   is no longer required; legacy formats are unsupported.
 3. Load the unpacked extension in Chrome. Import a real custom list spanning
-   multiple pages and compare its unique count to IMDb. Repeat with a watchlist.
-4. Exercise public, accessible private, inaccessible private and deleted lists;
+   multiple pages and compare its unique count to IMDb. Repeat with a watchlist and
+   with a list that contains a title twice.
+4. On live IMDb, from the toolbar popup, exercise public, accessible private, inaccessible private and deleted lists;
    failed later-page requests; import-panel persistence; source/filter changes;
    refresh; cache expiry; retry; and opening picked titles.
 5. Confirm IMDb still honors the `page` query parameter and recognized

@@ -42,7 +42,7 @@ function parseImdbRow(row: string[], columns: ReturnType<typeof imdbColumns>): T
 export function parseImdbRows(rows: string[][]): Title[] {
   if (rows.length < 2) throw new Error("That CSV looks empty. Export your list from IMDb and try again.");
   const columns = imdbColumns(rows[0].map(normalizeHeader));
-  if (columns.constIndex < 0 && columns.titleIndex < 0) throw new Error("This does not look like an IMDb export. Use ⋯ → Export on your IMDb watchlist page.");
+  if (columns.constIndex < 0 && columns.titleIndex < 0) throw new Error("This does not look like an IMDb export. Use ⋯ → Export on your IMDb watchlist or custom-list page.");
   const items = uniqueTitles(rows.slice(1).map(row => parseImdbRow(row, columns)).filter((item): item is Title => item !== null));
   if (!items.length) throw new Error("No titles found in that CSV.");
   return items;
