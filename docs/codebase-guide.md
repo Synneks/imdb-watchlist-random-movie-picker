@@ -174,7 +174,7 @@ On top of #1's Letterboxd foundation, `csv.ts` now exports `ParsedList` and
 Position/Name/URL film tables through the same normalizer as watchlists. Metadata
 never enters the picking pool; retained rows preserve first-seen order. The optional
 `sourceName` is stored alongside the existing provider/items/filename fields and
-restored by Picker. Legacy lists without it use the filename. No extension changes
+restored by Picker. Lists without it show the filename. No extension changes
 are involved. See [Letterboxd notes](letterboxd-support.md#implemented-custom-list-csv-path-3)
 and [fixture provenance](../browser-app/tests/fixtures/CUSTOM-LISTS.md).
 
